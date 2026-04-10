@@ -1,0 +1,65 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model JenisItem {
+  id        String   @id @default(cuid())
+  nama      String   @unique
+  createdAt DateTime @default(now())
+  items     Item[]
+}
+
+model Item {
+  id           String        @id @default(cuid())
+  nama         String
+  satuan       String        // pcs, kg, liter, box, dll
+  hargaSatuan  Decimal       @default(0) @db.Decimal(15, 2)
+  keterangan   String?
+  createdAt    DateTime      @default(now())
+  jenisId      String?
+  jenis        JenisItem?    @relation(fields: [jenisId], references: [id])
+  transactions Transaction[]
+
+  @@index([nama])     // untuk search by nama
+  @@index([jenisId])  // untuk filter by jenis
+}
+
+model Store {
+  id           String        @id @default(cuid())
+  nama         String
+  alamat       String?
+  keterangan   String?
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
+
+  @@index([nama])  // untuk search by nama
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  itemId      String
+  item        Item            @relation(fields: [itemId], references: [id])
+  storeId     String
+  store       Store           @relation(fields: [storeId], references: [id])
+  type        TransactionType // MASUK | KELUAR | REJECT
+  jumlah      Int
+  hargaSatuan Decimal         @db.Decimal(15, 2) // snapshot harga saat transaksi
+  totalHarga  Decimal         @db.Decimal(15, 2) // jumlah * hargaSatuan
+  keterangan  String?
+  tanggal     DateTime        @default(now())
+  createdAt   DateTime        @default(now())
+}
+
+enum TransactionType {
+  MASUK
+  KELUAR
+  REJECT
+}
